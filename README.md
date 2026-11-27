@@ -36,7 +36,7 @@ Tarayıcıda http://localhost:3000 açın. `.env` gerekmez; ayarları değiştir
 
 ## GitHub Actions (CI)
 
-`.github/workflows/ci.yml` her `main` push’unda ve her pull request’te kendiliğinden çalışır;
+`.github/workflows/ci.yml` her dalın push’unda ve her pull request’te kendiliğinden çalışır;
 Actions sekmesindeki **Run workflow** düğmesiyle elle de başlatılabilir. Hiçbir secret gerekmez
 (demo sağlayıcı kullanılır).
 

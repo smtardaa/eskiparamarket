@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**'] # tüm dallar
   pull_request:
   workflow_dispatch: # Actions sekmesinden "Run workflow" ile elle çalıştırma
 
