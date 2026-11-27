@@ -1,0 +1,89 @@
+# Eski Para Market – Sürekli Entegrasyon
+# Her push / pull request'te: bağımlılıkları kurar, testleri çalıştırır ve
+# sunucuyu gerçekten başlatıp temel sayfaların açıldığını kontrol eder.
+# Hiçbir gizli anahtar (secret) gerekmez: demo sağlayıcı kullanılır.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # Actions sekmesinden "Run workflow" ile elle çalıştırma
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CATALOG_PROVIDER: demo
+  NODE_ENV: test
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24] # package.json: engines.node >=22.9
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Testleri çalıştır
+        run: npm test
+
+  smoke:
+    name: Sunucu duman testi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: test
+    env:
+      PORT: 3000
+      SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci --omit=dev
+
+      - name: Sunucuyu başlat
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:3000/robots.txt && exit 0
+            sleep 1
+          done
+          echo "Sunucu 30 saniyede açılmadı"; cat server.log; exit 1
+
+      - name: Temel sayfaları kontrol et
+        run: |
+          set -e
+          for path in / /robots.txt /sitemap.xml /sepet /favoriler /iletisim; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
+            echo "$code  $path"
+            [ "$code" = "200" ] || { cat server.log; exit 1; }
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/olmayan-sayfa-xyz)
+          echo "$code  /olmayan-sayfa-xyz (404 bekleniyor)"
+          [ "$code" = "404" ] || { cat server.log; exit 1; }
+
+      - name: Sunucu günlüğü
+        if: always()
+        run: cat server.log || true

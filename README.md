@@ -34,6 +34,18 @@ Tarayıcıda http://localhost:3000 açın. `.env` gerekmez; ayarları değiştir
 | `npm run images:mirror` | (İsteğe bağlı) görselleri `data/media` altına indirir; sonra `IMAGE_MODE=local` |
 | `npm run shopify:import` | Katalogu Shopify’a aktarır (varsayılan kuru çalışma; bkz. [docs/SHOPIFY.md](docs/SHOPIFY.md)) |
 
+## GitHub Actions (CI)
+
+`.github/workflows/ci.yml` her `main` push’unda ve her pull request’te kendiliğinden çalışır;
+Actions sekmesindeki **Run workflow** düğmesiyle elle de başlatılabilir. Hiçbir secret gerekmez
+(demo sağlayıcı kullanılır).
+
+- **Test:** Node 22 ve 24 üzerinde `npm ci` + `npm test`.
+- **Sunucu duman testi:** `npm start` ile sunucuyu açar; `/`, `/robots.txt`, `/sitemap.xml`,
+  `/sepet`, `/favoriler`, `/iletisim` için 200, bilinmeyen adres için 404 bekler.
+
+`.github/dependabot.yml` npm paketleri ve Action sürümleri için haftalık güncelleme PR’ı açar.
+
 ## İnceleme özeti (referans site)
 
 - **Altyapı:** OpenCart + Journal3 teması. `robots.txt` tüm taramaya izin veriyor; sitemap
